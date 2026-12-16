@@ -7,12 +7,16 @@ Code, pre-registered protocol and per-run results for the paper
 The repository contains two studies:
 
 - **Study 1: reproduction and audit of HQCGAN.** HQCGAN (a DCGAN whose discriminator ends in a six-qubit
-  variational circuit) is rebuilt from the paper's description and trained next to three classical heads of
-  comparable size (`classical`, `bottleneck`, `matched`) over ten seeds, then tested on its own generator, on
-  generators it has not seen and on an external dataset (FFHQ vs StyleGAN).
+variational circuit) is rebuilt from the paper's description and trained next to three classical heads of
+comparable size (`classical`, `bottleneck`, `matched`) over ten seeds, then tested on its own generator, on
+generators it has not seen and on an external dataset (FFHQ vs StyleGAN).
 - **Study 2: FQ-Det.** Frozen CLIP ViT-L/14 and DINOv2-L features feed a small trainable head: a quantum
-  circuit (Q), the same circuit without entanglement (Q-noent), a classical head with the same parameter count
-  (C) and a linear probe (LP). The protocol was fixed before any experiment (`fqdet/PROTOCOL.md`).
+circuit (Q), the same circuit without entanglement (Q-noent), a classical head with the same parameter count
+(C) and a linear probe (LP). The protocol was fixed and hashed before any Study 2 experiment
+(`fqdet/PROTOCOL.md`); this is a local record, not a public registry entry.
+- **Exploratory analyses (added after peer review, not pre-registered).** A pooled-generator control, front-end
+ablations, extra metrics and test sets, low-data diagnostics, a learning-rate check and generator quality
+(FD-DINOv2, KID). They do not change any pre-registered result.
 
 ## Repository layout
 
@@ -34,6 +38,11 @@ The repository contains two studies:
 | `fqdet/heads.py`, `fqdet/extract.py`, `fqdet/run.py` | FQ-Det heads, feature extraction and training |
 | `fqdet/stats_fqdet.py`, `fqdet/check_heads.py` | Pre-registered statistics; circuit and parameter-count checks |
 | `fqdet/results_fqdet.csv`, `fqdet/stats_fqdet.csv`, `fqdet/report_fqdet.md` | FQ-Det results |
+| `pooled.py`, `pooled_stats.py` | *Exploratory:* the Study 1 discriminator trained as a plain classifier on the leave-one-family-out data of FQ-Det |
+| `pooled_results.csv`, `pooled_per_seed.csv`, `pooled_summary.csv`, `pooled_tests.csv`, `pooled_report.md` | Pooled-control results |
+| `fqdet/exploratory.py`, `fqdet/stats_exploratory.py` | *Exploratory:* front-end ablations (FL, BL), log-loss / Brier / FPR at 99.9% TPR, CelebA-HQ vs StyleGAN test, low-data curves and gradient norms, learning-rate check |
+| `fqdet/results_exploratory*.csv`, `fqdet/curves_exploratory_*.jsonl`, `fqdet/report_exploratory.md`, `fqdet/figures/exploratory_lowdata.png` | Exploratory results, per-epoch curves and report |
+| `fqdet/gen_quality.py`, `fqdet/gen_quality.csv` | *Exploratory:* FD-DINOv2 and KID of every Study 1 generator |
 
 ## Checking the pre-registration
 
@@ -60,7 +69,7 @@ pip install -r requirements.txt
 (FFHQ vs StyleGAN) are public but are not redistributed here; the scripts download and prepare them.
 
 ```
-python prepare_data.py --out data                      # CelebA-HQ, 128x128, fixed split (seed 42)
+python prepare_data.py --out data             # CelebA-HQ, 128x128, fixed split (seed 42)
 python prepare_external.py --raw external_data/raw --out external_data
 ```
 
@@ -78,15 +87,32 @@ python stats.py --results results.csv --runs runs_ln
 **Study 2 (FQ-Det)**:
 
 ```
-python gen_fakes.py                                    # fake sets of the four generator families
+python gen_fakes.py                 # fake sets of the four generator families
 cd fqdet
-python check_heads.py                                  # circuit == PennyLane, parameter counts match
-python extract.py --size 128                           # frozen CLIP + DINOv2 features
-powershell -File run_chain.ps1                         # every pre-registered run in order
-python stats_fqdet.py                                  # statistics, tables and figures
+python check_heads.py               # circuit == PennyLane, parameter counts match
+python extract.py --size 128        # frozen CLIP + DINOv2 features
+powershell -File run_chain.ps1      # every pre-registered run in order
+python stats_fqdet.py               # statistics, tables and figures
 ```
 
 On Linux or macOS, run the `python run.py ...` lines listed in `run_chain.ps1` one by one.
+
+**Exploratory analyses** (after Study 1 and the FQ-Det feature extraction):
+
+```
+python pooled.py gen                # fakes for the pooled control
+python pooled.py train
+python pooled.py eval
+python pooled_stats.py
+cd fqdet
+python exploratory.py --exp main lp lowdata lrcheck   # reuses the data selection and seeds of run.py
+python gen_quality.py
+python stats_exploratory.py         # writes report_exploratory.md and figures/exploratory_lowdata.png
+```
+
+`exploratory.py` re-runs the 80 pre-registered Q and C configurations of the main setting as part of the
+`main` experiment; they reproduce the pre-registered AUCs exactly. `--tag` and `--k` let several processes run
+in parallel (results are merged by `stats_exploratory.py`).
 
 ## Not included
 
