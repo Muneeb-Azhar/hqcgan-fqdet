@@ -1,0 +1,11 @@
+torch>=2.1
+pennylane>=0.38
+transformers>=4.40
+datasets>=2.18
+pyarrow
+numpy
+pandas
+scipy
+scikit-learn
+pillow
+matplotlib

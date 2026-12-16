@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+data/*.npy
+!data/split_indices.npy
+external_data/
+fakes/
+fqdet/feats/
+fqdet/figures/
+figures/
+*.pt
+*.npz
+runs*/**/*.npy
+*.log
